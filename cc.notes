@@ -723,3 +723,7 @@ In ORCA/C, the floating-point control modes include the rounding direction, roun
 21. Native code peephole optimization could corrupt branch instructions in certain obscure circumstances.  This could lead to misbehavior such as crashes or hangs, or in certain cases it could cause the linker to report a "Relative address out of range" error.
 
 (Steve Magoun)
+
+22. Common subexpression elimination could sometimes mis-optimize code in which a variable is written and subsequently read within the same overall expression.  (Note that even after the fix, code like this is only guaranteed to work in cases where the C standard specifies that the write is sequenced before the read, such as when the write is in the left subexpression of the ? :, ||, &&, or , operators and the read is in their middle or right subexpressions.  With many other operators, the evaluation order of subexpressions is not specified.)
+
+(Steve Magoun)

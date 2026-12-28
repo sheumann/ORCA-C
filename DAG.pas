@@ -3111,6 +3111,24 @@ var
          end; {Combine}
 
 
+         function InTree (tree, op: icptr): boolean;
+
+         { See if op is in the tree					}
+         {								}
+         { parameters:							}
+         {    tree - expression tree to check				}
+         {    op - operatio to look for					}
+
+         begin {InTree}
+         if tree = nil then
+            InTree := false
+         else if tree = op then
+            InTree := true
+         else
+            InTree := InTree(tree^.left, op) or InTree(tree^.right, op);
+         end; {InTree}
+
+
          function SameTree (list, op1, op2: icptr): boolean;
 
          { Are op1 and op2 in the same expression tree?			}
@@ -3118,25 +3136,6 @@ var
          { parameters:							}
          {    list - list of expression trees				}
          {    op1, op2 - operations to check				}
-
-
-            function InTree (tree, op: icptr): boolean;
-
-            { See if op is in the tree					}
-            {								}
-            { parameters:						}
-            {    tree - expression tree to check			}
-            {    op - operatio to look for				}
-
-            begin {InTree}
-            if tree = nil then
-               InTree := false
-            else if tree = op then
-               InTree := true
-            else
-               InTree := InTree(tree^.left, op) or InTree(tree^.right, op);
-            end; {InTree}
-
 
          begin {SameTree}
          SameTree := false;
@@ -3152,8 +3151,8 @@ var
 
          procedure Scan (list, op1, op2: icptr);
 
-         { Check to see if any operation between op1 and op2 kills the	}
-         { optimization							}
+         { Check to see if the optimization is killed by any operation	}
+         { from the start of the tree containing op1 up until op2	}
          {								}
          { parameters:							}
          {    list - instruction stream					}
@@ -3163,22 +3162,22 @@ var
          { globals:							}
          {    kill - set to true if the optimization must be blocked,	}
          {       or false if it can be performed			}
-         {    start - has op1 been found?  (initialize to false)	}
+         {    start - has tree w/ op1 been found? (initialize to false)	}
          {    stop - has kill been set?	 (initialize to false)		}
 
          label 1;
 
          begin {Scan}
 1:       if not start then			{see if it is time to start}
-            if list = op1 then
+            if InTree(list, op1) then
                start := true;
-         if list^.left <> nil then		{scan the children}
-            Scan(list^.left, op1, op2);
-         if not stop then
-            if list^.right <> nil then
-               Scan(list^.right, op1, op2);
-         if start then				{check for a kill or termination}
+         if start then begin
+            if list^.left <> nil then		{scan the children}
+               Scan(list^.left, op1, op2);
             if not stop then
+               if list^.right <> nil then
+                  Scan(list^.right, op1, op2);
+            if not stop then			{check for a kill or termination}
                if list = op2 then begin
         	  kill := false;
         	  stop := true;
@@ -3213,6 +3212,7 @@ var
                      kill := true;
                      stop := true;
                      end; {if}
+            end; {if}
          if not stop then			{scan forward in the stream}
             if list^.next <> nil then begin
                list := list^.next;
