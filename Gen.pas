@@ -3267,16 +3267,16 @@ case optype of
             else
                GenNative(m_lda_longX, longAbs, gLong.disp, gLong.lab, 0)
          end; {else}
-      if optype in [cgByte,cgUByte] then begin
+      if optype = cgByte then begin
+         GenNative(m_ora_imm, immediate, $FF00, nil, 0);
+         GenNative(m_bit_imm, immediate, $0080, nil, 0);
+         lab1 := GenLabel;
+         GenNative(m_bne, relative, lab1, nil, 0);
+         GenNative(m_and_imm, immediate, $00FF, nil, 0);
+         GenLab(lab1);
+         end {if}
+      else if optype = cgUByte then
          GenNative(m_and_imm, immediate, 255, nil, 0);
-         if optype = cgByte then begin
-            GenNative(m_cmp_imm, immediate, 128, nil, 0);
-            lab1 := GenLabel;
-            GenNative(m_bcc, relative, lab1, nil, 0);
-            GenNative(m_ora_imm, immediate, $FF00, nil, 0);
-            GenLab(lab1);
-            end; {if}
-         end; {if}
       end; {case cgByte,cgUByte,cgWord,cgUWord}
 
    cgQuad,cgUQuad: begin
@@ -6257,10 +6257,7 @@ procedure GenTree {op: icptr};
       GenTree(op^.left);
       opcode := op^.left^.opcode;
       if NeedsCondition(opcode) then
-         GenImpliedForFlags(m_tax)
-      else if opcode = pc_ind then
-         if op^.left^.optype in [cgByte,cgUByte] then
-            GenImpliedForFlags(m_tax);
+         GenImpliedForFlags(m_tax);
       if op^.opcode = pc_fjp then
          GenNative(m_bne, relative, lab1, nil, 0)
       else {if op^.opcode = pc_tjp then}
